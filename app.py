@@ -182,10 +182,12 @@ def load_all(db, tx=None):
     return {
         resource: {
             doc.id: doc.to_dict()
+
             for doc in db.collection(resource).stream(
                 transaction=tx
             )
         }
+
         for resource in SCHEMA
     }
 
@@ -200,11 +202,12 @@ def derive(state):
         state[resource] for resource in SCHEMA
     )
 
-    # Calculate initial remaining fish population
+    # Calculate remaining fish population
 
     for batch in batches.values():
 
         if batch["pond_ref"] not in ponds:
+
             raise Invalid(
                 "Referenced fishpond does not exist or is still in use."
             )
@@ -214,18 +217,20 @@ def derive(state):
             - batch["mortality_count"]
         )
 
-    # Calculate harvest revenue and deduct harvested fish
+    # Calculate harvest revenue
 
     for harvest in harvests.values():
 
         batch = batches.get(harvest["batch_ref"])
 
         if batch is None:
+
             raise Invalid(
                 "Referenced batch does not exist or is still in use."
             )
 
         if harvest["harvest_date"] < batch["stocking_date"]:
+
             raise Invalid(
                 "Harvest cannot precede stocking."
             )
@@ -242,11 +247,12 @@ def derive(state):
                 harvest["fish_quantity"]
             )
 
-    # Validate remaining population
+    # Validate fish population
 
     for batch in batches.values():
 
         if batch["current_population"] < 0:
+
             raise Invalid(
                 "Mortality and harvest exceed stocked fish."
             )
@@ -255,21 +261,25 @@ def derive(state):
             batch["status"] == "Closed"
             and batch["current_population"] != 0
         ):
+
             raise Invalid(
                 "Closed batches must have zero remaining fish."
             )
 
-    # Calculate pond population and validate capacity
+    # Validate fishpond capacity
 
     for pond_id, pond in ponds.items():
 
         pond["current_population"] = sum(
             batch["current_population"]
+
             for batch in batches.values()
+
             if batch["pond_ref"] == pond_id
         )
 
         if pond["current_population"] > pond["capacity"]:
+
             raise Invalid(
                 "Pond stocking capacity exceeded."
             )
@@ -278,6 +288,7 @@ def derive(state):
             pond["status"] != "Active"
             and pond["current_population"] > 0
         ):
+
             raise Invalid(
                 "Occupied ponds must remain active."
             )
@@ -330,6 +341,7 @@ def listing(resource):
 
     rows = [
         dict(doc.to_dict(), id=doc.id)
+
         for doc in db.collection(resource).stream()
     ]
 
@@ -338,6 +350,7 @@ def listing(resource):
     status = request.args.get("status", "")
 
     return jsonify([
+
         row for row in rows
 
         if (
@@ -379,7 +392,7 @@ def single(resource, rid):
 
 
 # =====================================================
-# CREATE, UPDATE AND DELETE RECORDS
+# CREATE, UPDATE AND DELETE
 # =====================================================
 
 @app.route(
@@ -401,13 +414,17 @@ def mutate(resource, rid=None):
 
     data = (
         validate(resource, request.get_json())
+
         if method != "DELETE"
+
         else None
     )
 
     ref = (
         db.collection(resource).document(rid)
+
         if rid
+
         else db.collection(resource).document()
     )
 
@@ -428,17 +445,20 @@ def mutate(resource, rid=None):
         before = {
             resource_name: {
                 key: dict(value)
+
                 for key, value in rows.items()
             }
+
             for resource_name, rows in state.items()
         }
 
-        # Check if the selected record exists
+        # Check selected record
 
         if (
             method != "POST"
             and ref.id not in state[resource]
         ):
+
             raise Missing("Record not found")
 
         # Delete operation
@@ -459,6 +479,7 @@ def mutate(resource, rid=None):
 
                 "created_at": old.get(
                     "created_at",
+
                     datetime.now(
                         timezone.utc
                     ).isoformat()
@@ -480,6 +501,7 @@ def mutate(resource, rid=None):
                     tx.set(
                         db.collection(resource_name)
                         .document(key),
+
                         value
                     )
 
