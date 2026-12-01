@@ -1,1 +1,22 @@
-{"rewrites":[{"source":"/(.*)","destination":"/api/index"}],"functions":{"api/index.py":{"includeFiles":"{templates/**,static/**}"}}}
+
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "app.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "templates/**",
+          "static/**"
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "app.py"
+    }
+  ]
+}
